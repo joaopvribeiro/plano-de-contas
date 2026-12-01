@@ -58,7 +58,7 @@ test.describe("como consultor", () => {
     await page.goto("/consultor", { waitUntil: "networkidle" });
     const demo = page.getByRole("region", { name: /Família Demo/ }).first();
     await expect(demo).toContainText("Patrimônio líquido");
-    await expect(demo).toContainText("Saldo do mês");
+    await expect(demo).toContainText(/Saldo (do mês|previsto)/);
     await expect(demo).toContainText(/IA: \d+ de \d+ leituras/);
 
     await demo.getByRole("link", { name: /Configurar e convidar/ }).click();

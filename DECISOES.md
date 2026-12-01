@@ -162,6 +162,14 @@ Registro das decisões de produto e técnicas. Cada etapa acrescenta as suas.
 - **Limites de IA** editáveis pelo consultor na configuração da família (extratos e relatórios juntos, apólices, análises do mês).
 - **Ativos por planilha** (Patrimônio → Importar planilha): colar do Excel/Sheets ou CSV com nome, categoria, instituição, produto, valor, data, liquidez e risco. Mesmo nome e instituição (sem acento e caixa) atualiza o ativo; o resto é criado; tudo numa operação só (se falhar, nada é gravado). Categorias aceitas: Reserva, Investimentos, Previdência (PGBL/VGBL), Fundo fechado, FGTS e bens (Imóvel, Terreno, Veículo). Equity e consórcio ficam no cadastro, por terem campos próprios. A parte separada como reserva de um investimento continua valendo até o novo saldo.
 
+## Resumo do orçamento (01/12, pedido do João)
+
+- **Resumo do orçamento** (Lançamentos, família e consultor): o previsto de um período, para ver onde está o déficit e corrigir com o cliente. Períodos: próximos 12 meses (padrão), horizonte do plano, cada ano ou um mês só.
+- Mostra receitas, despesas, sobra ou déficit (com quantos meses fecham no vermelho) e, se houver déficit, o **corte médio por mês** para equilibrar e quanto cada classe passa da meta em reais.
+- Gráfico mês a mês com as despesas empilhadas por classe e a linha das receitas; tabela mês a mês com saldo e acumulado.
+- Categorias em ordem de valor, que abrem com os itens (valor por mês, total e se o item aparece todo mês, em alguns meses ou uma vez). Listas dos maiores itens e dos gastos que não se repetem (sazonais), e de onde vem a receita.
+- Mesmas regras da DFC: transferência fora, estorno subtrai, aplicações à parte. Parcelas iguais ("LOJA 3/10") viram um item só.
+
 ## Pendente de decisão
 
 - Domínio final e nome do produto (hoje "[Resolutto Family]").
