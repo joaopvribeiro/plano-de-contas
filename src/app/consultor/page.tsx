@@ -179,7 +179,7 @@ function IndicadoresFamilia({
           </dd>
         </div>
         <div>
-          <dt className="text-xs text-muted">Saldo do mês</dt>
+          <dt className="text-xs text-muted">{ind.realizadoDespesas === null ? "Saldo previsto" : "Saldo do mês"}</dt>
           <dd
             className={`font-semibold tabular-nums ${ind.saldoMes !== null && ind.saldoMes < 0 ? "text-negative" : ""}`}
           >

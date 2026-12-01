@@ -29,6 +29,7 @@
   --serie-1: #2a78d6;
   --serie-2: #eb6834;
   --serie-3: #1baf7a;
+  --serie-4: #8e5bd6;
   --grade: #e6e9f2;
 }
 
@@ -53,6 +54,7 @@
   --serie-1: #3987e5;
   --serie-2: #d95926;
   --serie-3: #199e70;
+  --serie-4: #9d6be0;
   --grade: #1a275a;
 }
 
@@ -76,6 +78,7 @@
   --color-serie-1: var(--serie-1);
   --color-serie-2: var(--serie-2);
   --color-serie-3: var(--serie-3);
+  --color-serie-4: var(--serie-4);
   --font-sans: "Figtree Variable", system-ui, sans-serif;
   --font-display: "Archivo Variable", "Figtree Variable", system-ui, sans-serif;
 }
