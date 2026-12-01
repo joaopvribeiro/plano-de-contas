@@ -5,8 +5,9 @@
  */
 import { CLASSES, type Classe, type Natureza } from "@/lib/dominio";
 import { lerValorBRL, normalizarDescricao } from "@/lib/lancamentos/regras-de-negocio";
+import { lerParcela } from "@/lib/lancamentos/projecao";
 
-export const COLUNAS = ["mes", "descricao", "valor", "conta", "categoria", "classe", "natureza", "obs"] as const;
+export const COLUNAS = ["mes", "descricao", "valor", "conta", "categoria", "classe", "natureza", "obs", "parcela"] as const;
 type Coluna = (typeof COLUNAS)[number];
 
 /** Nomes aceitos no cabeçalho (comparados sem acento e sem caixa). */
@@ -19,6 +20,7 @@ const SINONIMOS: Record<Coluna, string[]> = {
   classe: ["CLASSE"],
   natureza: ["NATUREZA"],
   obs: ["OBS", "OBSERVACAO", "OBSERVACOES", "NOTA"],
+  parcela: ["PARCELA", "PARCELAS", "N PARCELA", "NUMERO DA PARCELA"],
 };
 
 export const MODELO_CSV =
@@ -112,6 +114,8 @@ export type LinhaPrevisto = {
   classe: Classe | null;
   natureza: Natureza;
   obs: string | null;
+  /** "3/10", lido da coluna parcela ou da observação. */
+  parcela: string | null;
 };
 
 export type ResultadoLinha =
@@ -195,6 +199,9 @@ export function lerPlanilhaPrevisto(
       } else classe = categoria?.classe_padrao ?? null;
     }
 
+    const parcela = lerParcela(v("parcela")) ?? lerParcela(v("obs"));
+    if (v("parcela") && !lerParcela(v("parcela"))) erros.push(`Parcela inválida: "${v("parcela")}" (use 3/10).`);
+
     if (erros.length) return { linha: i + 2, ok: false, erros, bruto: celulas };
     return {
       linha: i + 2,
@@ -208,6 +215,7 @@ export function lerPlanilhaPrevisto(
         classe: natureza === "fluxo" ? classe : null,
         natureza: natureza!,
         obs: v("obs") || null,
+        parcela: parcela ? `${parcela.atual}/${parcela.total}` : null,
       },
       rotulos: { conta: conta?.nome, categoria: categoria?.nome },
     };

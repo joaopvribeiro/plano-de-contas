@@ -3,11 +3,11 @@
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Aviso, Botao, Cartao, cn } from "@/components/ui";
+import { Aviso, Botao, Cartao, Selo, cn } from "@/components/ui";
 import { projetarOrcamento } from "@/app/actions/lancamentos";
 import { formatBRL, formatMesCurto, formatMesLongo } from "@/lib/format";
 import { ROTULO_NATUREZA, type Natureza } from "@/lib/dominio";
-import { REPETICOES, ROTULO_REPETICAO, type Repeticao } from "@/lib/lancamentos/projecao";
+import { REPETICOES, ROTULO_REPETICAO, type Parcela, type Repeticao } from "@/lib/lancamentos/projecao";
 
 type Linha = {
   id: string;
@@ -17,7 +17,10 @@ type Linha = {
   classe: string | null;
   conta: string | null;
   categoria: string | null;
+  obs: string | null;
+  parcela: Parcela | null;
   sugestao: Repeticao;
+  n: number | null;
 };
 type Escolha = { repeticao: Repeticao; meses: string[]; n: number; valor: string };
 
@@ -26,9 +29,10 @@ const brl = (v: number) => v.toLocaleString("pt-BR", { minimumFractionDigits: 2,
 export function Projetar({ origem, seguintes, linhas }: { origem: string; seguintes: string[]; linhas: Linha[] }) {
   const router = useRouter();
   const [escolhas, setEscolhas] = useState<Record<string, Escolha>>(() =>
-    Object.fromEntries(linhas.map((l) => [l.id, { repeticao: l.sugestao, meses: [], n: Math.min(3, seguintes.length), valor: brl(l.valor) }])),
+    Object.fromEntries(linhas.map((l) => [l.id, { repeticao: l.sugestao, meses: [], n: Math.min(l.n ?? 3, seguintes.length), valor: brl(l.valor) }])),
   );
-  const [res, setRes] = useState<{ erro?: string; criados?: number; repetidos?: number } | null>(null);
+  const [res, setRes] = useState<{ erro?: string; criados?: number; repetidos?: number; removidos?: number } | null>(null);
+  const [substituir, setSubstituir] = useState(false);
   const [pendente, iniciar] = useTransition();
   const mudar = (id: string, m: Partial<Escolha>) => setEscolhas((e) => ({ ...e, [id]: { ...e[id], ...m } }));
 
@@ -57,6 +61,15 @@ export function Projetar({ origem, seguintes, linhas }: { origem: string; seguin
                     <p className="text-xs text-muted">
                       {[l.natureza === "fluxo" ? l.classe : ROTULO_NATUREZA[l.natureza as Natureza], l.categoria, l.conta].filter(Boolean).join(" · ")}
                     </p>
+                    {l.parcela && (
+                      <p className="mt-1">
+                        <Selo tom="info">
+                          Parcela {l.parcela.atual}/{l.parcela.total}
+                          {l.parcela.total > l.parcela.atual ? ` · faltam ${l.parcela.total - l.parcela.atual}` : " · última"}
+                        </Selo>
+                      </p>
+                    )}
+                    {l.obs && <p className="mt-0.5 text-xs text-muted">Obs.: {l.obs}</p>}
                   </div>
                   <p className="num text-sm font-semibold">{formatBRL(l.valor)}</p>
                 </div>
@@ -144,10 +157,18 @@ export function Projetar({ origem, seguintes, linhas }: { origem: string; seguin
         <p className="text-sm">
           Vai criar até <strong>{total}</strong> lançamentos previstos de {formatMesCurto(seguintes[0])} a {formatMesCurto(seguintes[seguintes.length - 1])}.
         </p>
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" checked={substituir} onChange={(e) => setSubstituir(e.target.checked)} className="mt-1" />
+          <span>
+            <strong>Refazer a projeção</strong>: apaga as cópias destas linhas já projetadas nos meses seguintes (mesma descrição e conta, ainda
+            não realizadas) e cria de novo com as escolhas acima. Use para corrigir uma projeção feita antes.
+          </span>
+        </label>
         {res?.erro && <Aviso tom="negativo">{res.erro}</Aviso>}
         {res?.criados !== undefined && !res.erro && (
           <Aviso tom="positivo">
             {res.criados} lançamentos previstos criados
+            {res.removidos ? `; ${res.removidos} da projeção anterior substituídos` : ""}
             {res.repetidos ? `; ${res.repetidos} já existiam e não foram duplicados` : ""}.{" "}
             <Link href="/dashboard" className="font-semibold underline">
               Ver a DFC
@@ -161,6 +182,7 @@ export function Projetar({ origem, seguintes, linhas }: { origem: string; seguin
               iniciar(async () => {
                 const r = await projetarOrcamento({
                   origem,
+                  substituir,
                   linhas: linhas.map((l) => ({ id: l.id, repeticao: escolhas[l.id].repeticao, meses: escolhas[l.id].meses, n: escolhas[l.id].n, valor: escolhas[l.id].valor })),
                 });
                 setRes(r);

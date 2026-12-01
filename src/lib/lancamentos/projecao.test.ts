@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chaveExistente, destinos, montarProjecao, sugerirRepeticao, type LinhaOrigem } from "./projecao";
+import { chaveExistente, destinos, montarProjecao, sugerirRepeticao, type LinhaOrigem , lerParcela, sugestaoParcela } from "./projecao";
 
 describe("sugestão de repetição", () => {
   it("13º, férias, PLR e IPVA ficam só no mês; o resto repete", () => {
@@ -39,5 +39,44 @@ describe("montarProjecao", () => {
       ["2027-01", "Salário Marcelo", 30000],
       ["2026-12", "13º", 21000],
     ]);
+  });
+
+  it("parcelada: numera as próximas parcelas e para na última", () => {
+    const r = montarProjecao(
+      [{ ...linha("p", "Sofá loja"), parcela: { atual: 8, total: 10 }, grupo_parcela: "g" }],
+      new Map([["p", { repeticao: "todos" as const, valor: 100 }]]),
+      "2026-12",
+      "2027-11",
+      new Set(),
+    );
+    expect(r.novos.map((n) => [n.mes_competencia, n.parcela, n.grupo_parcela])).toEqual([
+      ["2027-01", "9/10", "g"],
+      ["2027-02", "10/10", "g"],
+    ]);
+  });
+});
+
+describe("lerParcela", () => {
+  it.each([
+    ["3/10", { atual: 3, total: 10 }],
+    ["Parcela 03/12", { atual: 3, total: 12 }],
+    ["(2/6)", { atual: 2, total: 6 }],
+    ["parcela 3 de 10", { atual: 3, total: 10 }],
+    ["Parc. 5 de 10x", { atual: 5, total: 10 }],
+    ["3ª de 10", { atual: 3, total: 10 }],
+    ["faltam 7 de 10", { atual: 3, total: 10 }],
+    ["Faltam 7 parcelas", { atual: 1, total: 8 }],
+    ["restam 2 parcelas de 12", { atual: 10, total: 12 }],
+    ["Última parcela de 10", { atual: 10, total: 10 }],
+    ["MAGAZINE LUIZA 4/10", { atual: 4, total: 10 }],
+  ])("%s", (texto, esperado) => expect(lerParcela(texto)).toEqual(esperado));
+
+  it.each(["", "Aluguel", "vence 15/12/2026", "12/3", "1/1", "pago dia 10", "10x sem juros"])("ignora %s", (texto) =>
+    expect(lerParcela(texto)).toBeNull(),
+  );
+
+  it("sugere repetir pelas parcelas que faltam", () => {
+    expect(sugestaoParcela({ atual: 3, total: 10 })).toEqual({ repeticao: "por_n", n: 7 });
+    expect(sugestaoParcela({ atual: 10, total: 10 })).toEqual({ repeticao: "unico", n: 0 });
   });
 });

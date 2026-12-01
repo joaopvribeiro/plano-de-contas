@@ -170,6 +170,14 @@ Registro das decisões de produto e técnicas. Cada etapa acrescenta as suas.
 - Categorias em ordem de valor, que abrem com os itens (valor por mês, total e se o item aparece todo mês, em alguns meses ou uma vez). Listas dos maiores itens e dos gastos que não se repetem (sazonais), e de onde vem a receita.
 - Mesmas regras da DFC: transferência fora, estorno subtrai, aplicações à parte. Parcelas iguais ("LOJA 3/10") viram um item só.
 
+## Parcelas na projeção do orçamento (01/12, pedido do João)
+
+- A projeção lê o número da parcela da coluna "parcela", da observação ou da descrição: "3/10", "parcela 3 de 10", "3ª de 10", "faltam 7 de 10", "faltam 7 parcelas", "última parcela de 10". Datas ("15/12/2026") e frações maiores que 1 não contam.
+- Linha parcelada aparece com o selo "Parcela 3/10 · faltam 7" e já vem com "Pelos próximos N meses" = parcelas que faltam. As cópias saem numeradas (4/10, 5/10…) e param na última; todas ficam no mesmo grupo de parcelas (o "quitar" funciona).
+- A importação do previsto aceita a coluna "parcela" e lê a parcela da obs.
+- **Refazer a projeção** (opção na tela): apaga as cópias das linhas do mês de origem já projetadas nos meses seguintes (mesma descrição e conta, ainda não realizadas) e cria de novo. As novas entram antes; as antigas só saem se a gravação deu certo. Valores ajustados à mão nessas cópias são substituídos pelo da projeção.
+- Parceladas que vieram da fatura ou do formulário (com as próximas parcelas já criadas) continuam fora da projeção.
+
 ## Pendente de decisão
 
 - Domínio final e nome do produto (hoje "[Resolutto Family]").
