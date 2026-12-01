@@ -5,11 +5,11 @@ import { z } from "zod";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { obterFamiliaAtiva } from "@/lib/sessao";
 import { esquemaEdicaoEmMassa, esquemaLancamento } from "@/lib/lancamentos/schema";
-import { lerValorBRL, normalizarCampos, regraParaDescricao, sugerirPadrao } from "@/lib/lancamentos/regras-de-negocio";
+import { lerValorBRL, normalizarCampos, normalizarDescricao, regraParaDescricao, sugerirPadrao } from "@/lib/lancamentos/regras-de-negocio";
 import { somarMeses } from "@/lib/format";
 import type { LinhaPrevisto } from "@/lib/planilha/previsto";
 import type { Classe, Natureza } from "@/lib/dominio";
-import { REPETICOES, chaveExistente, montarProjecao, type RegraLinha } from "@/lib/lancamentos/projecao";
+import { REPETICOES, chaveExistente, lerParcela, montarProjecao, type Parcela, type RegraLinha } from "@/lib/lancamentos/projecao";
 
 export type SugestaoRegra = {
   padrao: string;
@@ -268,6 +268,7 @@ const esquemaLinhaPlanilha = z.object({
   classe: z.enum(["Receita", "Despesa básica", "Padrão de vida", "Doações", "Sonhos"]).nullable(),
   natureza: z.enum(["fluxo", "transferencia", "aporte", "resgate"]),
   obs: z.string().max(500).nullable(),
+  parcela: z.string().regex(/^\d{1,3}\/\d{1,3}$/).nullable().optional(),
 });
 
 /**
@@ -340,9 +341,13 @@ const esquemaProjecao = z.object({
     )
     .min(1)
     .max(500),
+  /** Refazer: troca as cópias já projetadas destas linhas (mesma descrição e conta) nos meses seguintes. */
+  substituir: z.boolean().optional(),
 });
 
-export async function projetarOrcamento(entrada: z.input<typeof esquemaProjecao>): Promise<{ erro?: string; criados?: number; repetidos?: number }> {
+export async function projetarOrcamento(
+  entrada: z.input<typeof esquemaProjecao>,
+): Promise<{ erro?: string; criados?: number; repetidos?: number; removidos?: number }> {
   const { familia, ctx } = await obterFamiliaAtiva();
   if (!familia.consultor) return { erro: "Só o consultor projeta o orçamento previsto." };
   const p = esquemaProjecao.safeParse(entrada);
@@ -358,13 +363,15 @@ export async function projetarOrcamento(entrada: z.input<typeof esquemaProjecao>
   const supabase = await criarClienteServidor();
   const [{ data: fam }, { data: origem }] = await Promise.all([
     supabase.from("familias").select("inicio_planejamento, meses_horizonte").eq("id", familia.id).single(),
+    // Parceladas com grupo vindas da fatura ou do formulário já têm as próximas parcelas: ficam de fora.
+    // As da planilha (inclusive as já projetadas) podem ser projetadas de novo.
     supabase
       .from("lancamentos")
-      .select("id, descricao, valor, conta_id, categoria_id, classe, natureza, assinatura, obs")
+      .select("id, descricao, valor, conta_id, categoria_id, classe, natureza, assinatura, obs, parcela, grupo_parcela")
       .eq("familia_id", familia.id)
       .eq("tipo", "Previsto")
       .eq("mes_competencia", p.data.origem)
-      .is("parcela", null)
+      .or("grupo_parcela.is.null,origem.eq.planilha")
       .in("id", [...regras.keys()]),
   ]);
   if (!fam || !origem?.length) return { erro: "Não encontrei as linhas do mês de origem. Recarregue a página." };
@@ -372,16 +379,36 @@ export async function projetarOrcamento(entrada: z.input<typeof esquemaProjecao>
 
   const { data: futuros } = await supabase
     .from("lancamentos")
-    .select("mes_competencia, descricao, conta_id")
+    .select("id, mes_competencia, descricao, conta_id, realizado_id")
     .eq("familia_id", familia.id)
     .eq("tipo", "Previsto")
     .gt("mes_competencia", p.data.origem)
     .lte("mes_competencia", fim)
     .limit(10000);
-  const existentes = new Set((futuros ?? []).map((f) => chaveExistente(f.mes_competencia, f.descricao, f.conta_id)));
+
+  // Refazer: as cópias das linhas de origem (ainda não realizadas) saem depois que as novas entrarem.
+  const chavesOrigem = new Set(origem.map((o) => `${normalizarDescricao(o.descricao)}|${o.conta_id ?? ""}`));
+  const daOrigem = (f: { descricao: string; conta_id: string | null }) => chavesOrigem.has(`${normalizarDescricao(f.descricao)}|${f.conta_id ?? ""}`);
+  const trocar = p.data.substituir ? (futuros ?? []).filter((f) => !f.realizado_id && daOrigem(f)).map((f) => f.id) : [];
+  const trocarSet = new Set(trocar);
+  const existentes = new Set(
+    (futuros ?? []).filter((f) => !trocarSet.has(f.id)).map((f) => chaveExistente(f.mes_competencia, f.descricao, f.conta_id)),
+  );
+
+  // Parcelada: número da coluna, da observação ou da descrição ("3/10", "parcela 3 de 10", "faltam 7").
+  const parcelas = new Map<string, { parcela: Parcela; grupo: string; gravar: boolean }>();
+  for (const o of origem) {
+    const parcela = lerParcela(o.parcela) ?? lerParcela(o.obs) ?? lerParcela(o.descricao);
+    if (parcela) parcelas.set(o.id, { parcela, grupo: o.grupo_parcela ?? crypto.randomUUID(), gravar: !o.parcela });
+  }
 
   const { novos, repetidos } = montarProjecao(
-    origem.map((o) => ({ ...o, valor: Number(o.valor) })),
+    origem.map((o) => ({
+      ...o,
+      valor: Number(o.valor),
+      parcela: parcelas.get(o.id)?.parcela ?? null,
+      grupo_parcela: parcelas.get(o.id)?.grupo ?? null,
+    })),
     regras,
     p.data.origem,
     fim,
@@ -392,6 +419,21 @@ export async function projetarOrcamento(entrada: z.input<typeof esquemaProjecao>
     const { error } = await supabase.from("lancamentos").insert(registros.slice(i, i + 500));
     if (error) return { erro: "Parte da projeção não foi gravada. Recarregue e tente de novo (o que já foi gravado não se repete).", criados: i };
   }
+  // A linha de origem passa a ser a parcela do grupo (para "quitar" e para não projetar de novo).
+  for (const [id, { parcela, grupo, gravar }] of parcelas) {
+    if (!regras.has(id)) continue;
+    await supabase
+      .from("lancamentos")
+      .update({ grupo_parcela: grupo, ...(gravar ? { parcela: `${parcela.atual}/${parcela.total}` } : {}) })
+      .eq("id", id)
+      .eq("familia_id", familia.id);
+  }
+  let removidos = 0;
+  for (let i = 0; i < trocar.length; i += 200) {
+    const { data, error } = await supabase.from("lancamentos").delete().eq("familia_id", familia.id).in("id", trocar.slice(i, i + 200)).select("id");
+    if (error) return { erro: "A projeção foi gravada, mas parte das linhas antigas não saiu. Rode de novo com “Refazer” marcado.", criados: registros.length };
+    removidos += data?.length ?? 0;
+  }
   revalidar();
-  return { criados: registros.length, repetidos };
+  return { criados: registros.length, repetidos, removidos };
 }

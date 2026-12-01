@@ -128,8 +128,9 @@ export function ImportarPrevisto({
               <p className="font-semibold text-text">Colunas</p>
               <p>
                 Obrigatórias: mês, descrição, valor. Opcionais: conta, categoria (obrigatória em receitas e despesas), classe
-                (vazia = padrão da categoria), natureza (vazia, transferência, aporte ou resgate), obs.
+                (vazia = padrão da categoria), natureza (vazia, transferência, aporte ou resgate), obs, parcela.
               </p>
+              <p className="mt-1">Parcelado: “3/10” na coluna parcela ou na obs (também vale “parcela 3 de 10” ou “faltam 7”). Na projeção, segue só pelas parcelas que faltam.</p>
               <p className="mt-1">Mês: 2026-11, 11/2026 ou nov/26. Valor: 1.234,56 ou 1234.56, sempre positivo.</p>
             </div>
             <div>
