@@ -33,7 +33,8 @@ const dinheiro = (rotulo: string, obrigatorio = true) =>
   });
 const inteiro = z.union([z.string(), z.number()]).transform((v, ctx) => {
   if (v === "" || v === null) return null;
-  const n = Number(v);
+  // Aceita "24", "24x" e "24 parcelas".
+  const n = typeof v === "number" ? v : Number(String(v).trim().replace(/\s*(x|vezes|parcelas?|meses)$/i, ""));
   if (!Number.isInteger(n) || n < 0) {
     ctx.addIssue({ code: "custom", message: "Use um número inteiro." });
     return null;
@@ -83,7 +84,8 @@ const esquemaAtivo = z
       .union([z.string(), z.number()])
       .transform((v, ctx) => {
         if (v === "") return null;
-        const n = typeof v === "number" ? v : Number(String(v).replace("%", "").replace(",", ".").trim());
+        // Aceita "1,49", "1,49%" e "1,49% a.m.".
+      const n = typeof v === "number" ? v : Number(String(v).replace(/a\.?\s*m\.?/i, "").replace("%", "").replace(",", ".").trim());
         if (!Number.isFinite(n) || n <= 0 || n > 100) {
           ctx.addIssue({ code: "custom", message: "Participação entre 0 e 100%." });
           return null;
@@ -206,7 +208,8 @@ const esquemaPassivo = z.object({
     .union([z.string(), z.number()])
     .transform((v, ctx) => {
       if (v === "" || v === null) return null;
-      const n = typeof v === "number" ? v : Number(String(v).replace("%", "").replace(",", ".").trim());
+      // Aceita "1,49", "1,49%" e "1,49% a.m.".
+      const n = typeof v === "number" ? v : Number(String(v).replace(/a\.?\s*m\.?/i, "").replace("%", "").replace(",", ".").trim());
       if (!Number.isFinite(n) || n < 0 || n > 100) {
         ctx.addIssue({ code: "custom", message: "Taxa inválida (ex.: 1,49)." });
         return null;

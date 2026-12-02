@@ -85,6 +85,11 @@ export default async function PaginaOrcamento({ searchParams }: PageProps<"/lanc
         </div>
         {modo === "mes" && (
           <nav aria-label="Mês" className="flex items-center gap-1">
+            {familia.consultor && (
+              <Link href={`/lancamentos/previsto?mes=${de}`} className="mr-2 text-sm font-medium text-brand hover:underline">
+                Editar o previsto deste mês
+              </Link>
+            )}
             <Link href={url(somarMeses(de, -1))} className="rounded-lg p-2 hover:bg-surface-2" aria-label="Mês anterior">
               <ChevronLeft className="size-4" aria-hidden />
             </Link>
