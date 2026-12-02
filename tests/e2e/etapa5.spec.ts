@@ -44,6 +44,13 @@ test("atualizar saldo, adicionar ativo e dívida", async ({ page }) => {
   await dialogo.getByRole("button", { name: "Adicionar dívida" }).click();
   await expect(dialogo.getByText("Valor inválido para saldo devedor (ex.: 1.234,56).")).toBeVisible();
   await dialogo.getByLabel("Saldo devedor (R$)").fill("5.000");
+  await dialogo.getByLabel("Parcela (R$)").fill("R$ 300 por mês");
+  await dialogo.getByLabel("Taxa (% a.m.)").fill("2,49% a.m.");
+  await dialogo.getByLabel("Parcelas restantes").fill("24x");
+  await dialogo.getByRole("button", { name: "Adicionar dívida" }).click();
+  // Erro no campo aparece embaixo dele (antes ficava só "Confira os campos destacados").
+  await expect(dialogo.getByText("Valor inválido para parcela (ex.: 1.234,56).")).toBeVisible();
+  await dialogo.getByLabel("Parcela (R$)").fill("300,00");
   await dialogo.getByRole("button", { name: "Adicionar dívida" }).click();
   await expect(page.getByText("Empréstimo pessoal")).toBeVisible();
   await expect(cartao(page, "Patrimônio líquido")).toContainText("R$ 1.043.600,00");

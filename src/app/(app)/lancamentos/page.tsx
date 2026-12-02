@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Cartao, cn } from "@/components/ui";
 import { obterFamiliaAtiva } from "@/lib/sessao";
 import { carregarCadastros, LIMITE_LISTA, listarLancamentos, parceladasDoMes } from "@/lib/lancamentos/consultas";
@@ -65,6 +66,15 @@ export default async function PaginaLancamentos({ searchParams }: PageProps<"/la
       {cortado && (
         <p className="text-sm text-warning">
           Mostrando os {LIMITE_LISTA} lançamentos mais recentes. Use os filtros para ver o restante.
+        </p>
+      )}
+
+      {familia.consultor && mes !== "todos" && (
+        <p className="-mt-2 text-sm">
+          <Link href={`/lancamentos/previsto?mes=${mes}`} className="font-medium text-brand hover:underline">
+            Editar o previsto deste mês em tabela
+          </Link>
+          <span className="text-muted"> · ajuste valores e leve as mudanças para os meses seguintes</span>
         </p>
       )}
 

@@ -21,6 +21,7 @@ export function SubnavLancamentos({ consultor }: { consultor: boolean }) {
       <ul className="flex gap-1 border-b border-border">
         {[...ITENS, ...(consultor
             ? [
+                { href: "/lancamentos/previsto", rotulo: "Editar previsto" },
                 { href: "/lancamentos/importar-previsto", rotulo: "Importar previsto" },
                 { href: "/lancamentos/projetar", rotulo: "Projetar orçamento" },
               ]

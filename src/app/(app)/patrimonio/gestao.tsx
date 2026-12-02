@@ -593,10 +593,13 @@ function FormPassivo({ passivo, aoTerminar }: { passivo?: Passivo; aoTerminar: (
       </div>
       <div className="grid gap-4 sm:grid-cols-3">
         <Campo rotulo="Parcela (R$)" id="parcela_mensal" inputMode="decimal" defaultValue={brl(passivo?.parcela_mensal)} />
-        <Campo rotulo="Taxa (% a.m.)" id="taxa_am" inputMode="decimal" defaultValue={passivo?.taxa_am?.toLocaleString("pt-BR") ?? ""} />
+        <Campo rotulo="Taxa (% a.m.)" id="taxa_am" inputMode="decimal" placeholder="Ex.: 1,99" defaultValue={passivo?.taxa_am?.toLocaleString("pt-BR") ?? ""} />
         <Campo rotulo="Parcelas restantes" id="parcelas_restantes" inputMode="numeric" defaultValue={passivo?.parcelas_restantes ?? ""} />
       </div>
+      <Erro res={res} campo="parcela_mensal" />
       <Erro res={res} campo="taxa_am" />
+      <Erro res={res} campo="parcelas_restantes" />
+      <Erro res={res} campo="tipo" />
       {res.erro && <Aviso tom="negativo">{res.erro}</Aviso>}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Botao type="submit" disabled={pendente}>

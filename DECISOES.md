@@ -178,6 +178,13 @@ Registro das decisões de produto e técnicas. Cada etapa acrescenta as suas.
 - **Refazer a projeção** (opção na tela): apaga as cópias das linhas do mês de origem já projetadas nos meses seguintes (mesma descrição e conta, ainda não realizadas) e cria de novo. As novas entram antes; as antigas só saem se a gravação deu certo. Valores ajustados à mão nessas cópias são substituídos pelo da projeção.
 - Parceladas que vieram da fatura ou do formulário (com as próximas parcelas já criadas) continuam fora da projeção.
 
+## Editar previsto e dívidas (02/12, pedido do João)
+
+- **Editar previsto** (Lançamentos, só consultor): o previsto do mês numa tabela editável, por classe (receitas, cada classe de despesa, aplicações, transferências), com os totais do mês recalculados na hora e o "antes".
+- Em cada linha alterada: "Levar a mudança para os meses seguintes" (marcado quando há cópias). Leva só os campos que mudaram para as cópias não realizadas da mesma descrição e conta até o fim do horizonte; numa parcelada, para as parcelas do mesmo grupo. Excluir pode apagar também as cópias. Linha nova pode repetir nos meses seguintes (sem duplicar o que já existe).
+- Atalhos: "Editar o previsto deste mês em tabela" na lista de lançamentos e "Editar o previsto deste mês" no Resumo do orçamento de um mês.
+- **Dívidas**: os erros da parcela e das parcelas restantes agora aparecem embaixo do campo (antes só "Confira os campos destacados", sem campo destacado). Aceita "24x" e "24 parcelas", e taxa como "1,99% a.m.".
+
 ## Pendente de decisão
 
 - Domínio final e nome do produto (hoje "[Resolutto Family]").
