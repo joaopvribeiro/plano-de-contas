@@ -10,6 +10,7 @@ import { entrarNaFamilia } from "@/app/actions/sessao";
 import { cancelarConvite } from "@/app/actions/consultor";
 import { FormConvite, FormHorizonte, FormLimitesIA } from "../../forms";
 import { CopiarLink } from "./copiar-link";
+import { BotaoAcessoProvisorio } from "./acesso-provisorio";
 import { EstruturarFamilia } from "./estruturar";
 
 export default async function PaginaFamilia({ params }: PageProps<"/consultor/familias/[id]">) {
@@ -80,12 +81,13 @@ export default async function PaginaFamilia({ params }: PageProps<"/consultor/fa
                 {convites.map((c) => {
                   const expirado = jaPassou(c.expira_em);
                   return (
-                    <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                    <li key={c.id} className="flex flex-col gap-1 py-2 text-sm">
                       <span className="min-w-0 truncate">
                         {c.email} {expirado ? <Selo tom="negativo">expirado</Selo> : <Selo tom="atencao">até {formatData(c.expira_em)}</Selo>}
                       </span>
-                      <span className="flex items-center gap-1">
+                      <span className="-ml-2 flex flex-wrap items-center gap-1">
                         {!expirado && <CopiarLink url={`${site}/convite/${c.token}`} />}
+                        {!expirado && <BotaoAcessoProvisorio conviteId={c.id} familiaId={familia.id} nomeFamilia={familia.nome} />}
                         <form action={cancelarConvite}>
                           <input type="hidden" name="convite_id" value={c.id} />
                           <input type="hidden" name="familia_id" value={familia.id} />

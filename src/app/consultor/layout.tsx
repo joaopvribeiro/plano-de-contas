@@ -5,6 +5,7 @@ import { obterContexto } from "@/lib/sessao";
 export default async function LayoutConsultor({ children }: { children: React.ReactNode }) {
   const ctx = await obterContexto();
   if (!ctx.consultor) redirect("/");
+  if (ctx.senhaProvisoria) redirect("/conta?trocar=1");
 
   return (
     <div className="flex min-h-dvh flex-col">

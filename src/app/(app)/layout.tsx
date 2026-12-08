@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { Eye } from "lucide-react";
 import { Cabecalho } from "@/components/cabecalho";
 import { AbasTopo, BarraInferior } from "@/components/navegacao";
@@ -6,6 +7,7 @@ import { sairDaFamilia } from "@/app/actions/sessao";
 
 export default async function LayoutApp({ children }: { children: React.ReactNode }) {
   const { ctx, familia } = await obterFamiliaAtiva();
+  if (ctx.senhaProvisoria) redirect("/conta?trocar=1");
   const vendoComoConsultor = familia.papel === "consultor";
 
   return (

@@ -185,6 +185,13 @@ Registro das decisões de produto e técnicas. Cada etapa acrescenta as suas.
 - Atalhos: "Editar o previsto deste mês em tabela" na lista de lançamentos e "Editar o previsto deste mês" no Resumo do orçamento de um mês.
 - **Dívidas**: os erros da parcela e das parcelas restantes agora aparecem embaixo do campo (antes só "Confira os campos destacados", sem campo destacado). Aceita "24x" e "24 parcelas", e taxa como "1,99% a.m.".
 
+## Acesso: links de e-mail corporativo e senha provisória (08/12)
+
+- **Links de e-mail**: filtros de e-mail corporativo (Outlook/Defender, Mimecast…) abrem os links antes da pessoa e gastavam o link de uso único ("o link já foi usado"). Agora `/auth/confirm` com token_hash não confirma: leva a `/auth/entrar`, que só confirma quando a pessoa clica em "Continuar" (os filtros não enviam formulários).
+- **Senha provisória**: na configuração da família, cada convite pendente tem "Criar senha provisória". Cria a conta (service role, só Auth) com senha aleatória de 12 caracteres e mostra uma única vez, com uma mensagem pronta para enviar (link de login com senha que já leva ao convite). Só para e-mail sem conta: senha de conta existente nunca é trocada por aqui.
+- Conta com senha provisória (`user_metadata.senha_provisoria`) é levada a "Minha conta" para criar a senha antes de usar a plataforma; ao salvar, a marca sai.
+- Login aceita `?modo=senha`; a página do convite oferece "Entrar com e-mail e senha".
+
 ## Pendente de decisão
 
 - Domínio final e nome do produto (hoje "[Resolutto Family]").

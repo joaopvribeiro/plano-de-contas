@@ -11,6 +11,8 @@ export type FamiliaResumo = { id: string; nome: string; papel: "membro" | "consu
 
 export type Contexto = {
   usuario: { id: string; email: string };
+  /** Conta criada pelo consultor com senha provisória: precisa trocar antes de usar. */
+  senhaProvisoria: boolean;
   consultor: { nome: string; admin: boolean } | null;
   familias: FamiliaResumo[];
 };
@@ -29,6 +31,7 @@ export const obterContexto = cache(async (): Promise<Contexto> => {
 
   return {
     usuario: { id: claims.sub, email: String(claims.email ?? "") },
+    senhaProvisoria: Boolean((claims.user_metadata as Record<string, unknown> | undefined)?.senha_provisoria),
     consultor: consultor ?? null,
     familias: (familias ?? []) as FamiliaResumo[],
   };

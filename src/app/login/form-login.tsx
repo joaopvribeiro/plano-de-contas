@@ -8,8 +8,8 @@ const ERROS: Record<string, string> = {
   link: "O link de acesso expirou ou já foi usado. Peça um novo abaixo.",
 };
 
-export function FormLogin({ next, erroInicial }: { next: string; erroInicial?: string }) {
-  const [modo, setModo] = useState<"link" | "senha">("link");
+export function FormLogin({ next, erroInicial, modoInicial = "link" }: { next: string; erroInicial?: string; modoInicial?: "link" | "senha" }) {
+  const [modo, setModo] = useState<"link" | "senha">(modoInicial);
   const [estadoSenha, acaoSenha, enviandoSenha] = useActionState(entrarComSenha, undefined);
   const [estadoLink, acaoLink, enviandoLink] = useActionState(enviarLinkMagico, undefined);
 

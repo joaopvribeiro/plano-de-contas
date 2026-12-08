@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { z } from "zod";
 import { criarClienteServidor } from "@/lib/supabase/server";
+import { destinoDeFalha, destinoInterno } from "@/lib/acesso";
 
 export type EstadoForm = { erro?: string; ok?: string } | undefined;
 
@@ -64,7 +65,30 @@ export async function definirSenha(_: EstadoForm, formData: FormData): Promise<E
   if (!dados.success) return { erro: dados.error.issues[0].message };
 
   const supabase = await criarClienteServidor();
-  const { error } = await supabase.auth.updateUser({ password: dados.data.senha });
-  if (error) return { erro: "Não foi possível salvar a senha. Tente de novo." };
+  const { data: atual } = await supabase.auth.getClaims();
+  const eraProvisoria = Boolean((atual?.claims?.user_metadata as Record<string, unknown> | undefined)?.senha_provisoria);
+  const { error } = await supabase.auth.updateUser({ password: dados.data.senha, data: { senha_provisoria: false } });
+  if (error) {
+    if (/different from the old|same/i.test(error.message)) return { erro: "Escolha uma senha diferente da provisória." };
+    return { erro: "Não foi possível salvar a senha. Tente de novo." };
+  }
+  // O token guarda a marca de senha provisória: renova para a marca sair já.
+  await supabase.auth.refreshSession();
+  if (eraProvisoria) redirect("/");
   return { ok: "Senha definida. Nas próximas vezes você pode entrar com e-mail e senha." };
+}
+
+const TIPOS_OTP = ["email", "magiclink", "invite", "signup", "recovery", "email_change"] as const;
+
+/** Confirma o link de e-mail (token_hash) com o clique da pessoa na página /auth/entrar. */
+export async function confirmarAcesso(formData: FormData) {
+  const destino = destinoInterno(String(formData.get("next") ?? "/"));
+  const token = String(formData.get("token_hash") ?? "");
+  const tipo = z.enum(TIPOS_OTP).safeParse(formData.get("type"));
+  let ok = false;
+  if (token && tipo.success) {
+    const supabase = await criarClienteServidor();
+    ok = !(await supabase.auth.verifyOtp({ type: tipo.data, token_hash: token })).error;
+  }
+  redirect(ok ? destino : destinoDeFalha(destino));
 }

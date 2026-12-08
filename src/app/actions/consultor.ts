@@ -3,8 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { obterContexto } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
-import { destinoDoConvite, enviarEmailDeAcesso } from "@/lib/convites";
+import { destinoDoConvite, enviarEmailDeAcesso, origemDoSite } from "@/lib/convites";
+import { criarClienteAdmin } from "@/lib/supabase/admin";
+import { gerarSenhaProvisoria } from "@/lib/acesso";
 import type { EstadoForm } from "@/app/actions/auth";
 
 const mes = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Informe o mês no formato AAAA-MM.");
@@ -205,4 +208,48 @@ export async function salvarLimitesIA(_: EstadoForm, formData: FormData): Promis
   revalidatePath(`/consultor/familias/${dados.data.familia_id}`);
   revalidatePath("/consultor");
   return { ok: "Limites salvos." };
+}
+
+export type AcessoProvisorio = { erro?: string; email?: string; senha?: string; link?: string };
+
+/**
+ * Cria a conta do convidado com uma senha provisória, para quem não consegue usar o link
+ * do e-mail (filtros corporativos que gastam o link). A pessoa entra com e-mail e senha,
+ * aceita o convite e é obrigada a criar a senha dela antes de usar a plataforma.
+ * Só para convite pendente desta família (a RLS garante que é o consultor dela) e só para
+ * e-mail que ainda não tem conta: senha de conta existente nunca é trocada por aqui.
+ */
+export async function criarAcessoProvisorio(conviteId: string, familiaId: string): Promise<AcessoProvisorio> {
+  const ctx = await obterContexto();
+  if (!ctx.consultor) return { erro: "Só o consultor cria acesso." };
+  if (!z.uuid().safeParse(conviteId).success || !z.uuid().safeParse(familiaId).success) return { erro: "Convite inválido." };
+
+  const supabase = await criarClienteServidor();
+  const { data: convite } = await supabase
+    .from("convites")
+    .select("email, token, expira_em, aceito_em")
+    .eq("id", conviteId)
+    .eq("familia_id", familiaId)
+    .maybeSingle();
+  if (!convite) return { erro: "Convite não encontrado." };
+  if (convite.aceito_em) return { erro: "Este convite já foi aceito." };
+  if (new Date(convite.expira_em) < new Date()) return { erro: "Convite expirado. Cancele e convide de novo." };
+
+  const admin = criarClienteAdmin();
+  if (!admin) return { erro: "Falta a SUPABASE_SERVICE_ROLE_KEY na Vercel para criar contas." };
+  const senha = gerarSenhaProvisoria();
+  const { error } = await admin.auth.admin.createUser({
+    email: convite.email,
+    password: senha,
+    email_confirm: true,
+    user_metadata: { senha_provisoria: true },
+  });
+  if (error) {
+    if (/already|registered|exists/i.test(error.message))
+      return { erro: "Este e-mail já tem conta. Peça para entrar pelo convite com “Receber link de acesso” ou, se já tiver senha, com “Entrar com e-mail e senha”." };
+    console.error("[consultor] criar acesso", error.status);
+    return { erro: "Não foi possível criar a conta. Tente de novo." };
+  }
+  const link = `${await origemDoSite()}/login?modo=senha&next=${encodeURIComponent(`/convite/${convite.token}`)}`;
+  return { email: convite.email, senha, link };
 }

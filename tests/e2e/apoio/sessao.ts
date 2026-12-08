@@ -30,7 +30,7 @@ function nomeCookie() {
   return `sb-${url.hostname.split(".")[0]}-auth-token`;
 }
 
-async function sessaoDe(quem: keyof typeof USUARIOS) {
+async function sessaoDe(quem: keyof typeof USUARIOS, metadados: Record<string, unknown> = {}) {
   const u = USUARIOS[quem];
   if (process.env.E2E_SENHA) {
     const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!);
@@ -42,7 +42,7 @@ async function sessaoDe(quem: keyof typeof USUARIOS) {
   const agora = Math.floor(Date.now() / 1000);
   const b = (o: object) => Buffer.from(JSON.stringify(o)).toString("base64url");
   const h = b({ alg: "HS256", typ: "JWT" });
-  const p = b({ sub: u.id, email: u.email, role: "authenticated", aud: "authenticated", iat: agora - 30, exp: agora + 3600, session_id: "e2e" });
+  const p = b({ sub: u.id, email: u.email, role: "authenticated", aud: "authenticated", iat: agora - 30, exp: agora + 3600, session_id: "e2e", user_metadata: metadados });
   const s = crypto.createHmac("sha256", segredo).update(`${h}.${p}`).digest("base64url");
   return {
     access_token: `${h}.${p}.${s}`,
@@ -50,13 +50,13 @@ async function sessaoDe(quem: keyof typeof USUARIOS) {
     token_type: "bearer",
     expires_in: 3600,
     expires_at: agora + 3600,
-    user: { id: u.id, email: u.email, aud: "authenticated", role: "authenticated", app_metadata: {}, user_metadata: {} },
+    user: { id: u.id, email: u.email, aud: "authenticated", role: "authenticated", app_metadata: {}, user_metadata: metadados },
   };
 }
 
 /** Entra como o usuário e abre a Família Demo. */
-export async function entrarComo(contexto: BrowserContext, quem: keyof typeof USUARIOS, baseURL: string) {
-  const sessao = await sessaoDe(quem);
+export async function entrarComo(contexto: BrowserContext, quem: keyof typeof USUARIOS, baseURL: string, metadados?: Record<string, unknown>) {
+  const sessao = await sessaoDe(quem, metadados);
   const dominio = new URL(baseURL).hostname;
   await contexto.addCookies([
     { name: nomeCookie(), value: "base64-" + Buffer.from(JSON.stringify(sessao)).toString("base64url"), domain: dominio, path: "/" },
