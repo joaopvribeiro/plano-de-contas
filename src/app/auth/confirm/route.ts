@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { criarClienteServidor } from "@/lib/supabase/server";
+import { destinoDeFalha } from "@/lib/acesso";
 
 /**
  * Destino dos links enviados por e-mail (login e convite).
@@ -13,29 +14,26 @@ export async function GET(request: NextRequest) {
   const next = searchParams.get("next") ?? "/";
   const destino = next.startsWith("/") && !next.startsWith("//") ? next : "/";
 
-  const supabase = await criarClienteServidor();
   const tokenHash = searchParams.get("token_hash");
   const tipo = searchParams.get("type") as EmailOtpType | null;
   const code = searchParams.get("code");
 
-  let ok = false;
+  // Link com token_hash: não confirma aqui. Filtros de e-mail corporativo (Outlook, Mimecast…)
+  // abrem os links antes da pessoa e gastariam o link de uso único. A confirmação acontece
+  // na página seguinte, com um clique no botão, que esses filtros não dão.
   if (tokenHash && tipo) {
-    ok = !(await supabase.auth.verifyOtp({ type: tipo, token_hash: tokenHash })).error;
-  } else if (code) {
+    const entrar = new URL("/auth/entrar", origin);
+    entrar.searchParams.set("token_hash", tokenHash);
+    entrar.searchParams.set("type", tipo);
+    entrar.searchParams.set("next", destino);
+    return NextResponse.redirect(entrar);
+  }
+
+  const supabase = await criarClienteServidor();
+  let ok = false;
+  if (code) {
     ok = !(await supabase.auth.exchangeCodeForSession(code)).error;
   }
 
-  if (!ok) {
-    // Link de convite já usado: volta para a página do convite, que oferece um novo link de acesso.
-    if (/^\/convite\/[0-9a-f-]{36}$/i.test(destino)) {
-      const convite = new URL(destino, origin);
-      convite.searchParams.set("link", "usado");
-      return NextResponse.redirect(convite);
-    }
-    const login = new URL("/login", origin);
-    login.searchParams.set("erro", "link");
-    login.searchParams.set("next", destino);
-    return NextResponse.redirect(login);
-  }
-  return NextResponse.redirect(new URL(destino, origin));
+  return NextResponse.redirect(new URL(ok ? destino : destinoDeFalha(destino), origin));
 }

@@ -15,7 +15,7 @@ export default async function PaginaLogin({ searchParams }: PageProps<"/login">)
           <Marca className="text-2xl" />
           <p className="mt-2 text-sm text-muted">O planejamento financeiro da sua família, num só lugar.</p>
         </div>
-        <FormLogin next={next} erroInicial={erro} />
+        <FormLogin next={next} erroInicial={erro} modoInicial={sp.modo === "senha" ? "senha" : "link"} />
       </div>
     </main>
   );

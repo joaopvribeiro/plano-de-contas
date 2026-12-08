@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { z } from "zod";
 import { Aviso, Cartao, Marca } from "@/components/ui";
 import { criarClienteServidor } from "@/lib/supabase/server";
@@ -57,6 +58,12 @@ export default async function PaginaConvite({ params, searchParams }: PageProps<
                       </Aviso>
                     )}
                     <FormPedirAcesso token={token} emailMascarado={mascarar(convite.email)} />
+                    <p className="mt-4 border-t border-border pt-4 text-center text-sm">
+                      Recebeu uma senha do seu consultor?{" "}
+                      <Link href={`/login?modo=senha&next=${encodeURIComponent(`/convite/${token}`)}`} className="font-semibold text-brand hover:underline">
+                        Entrar com e-mail e senha
+                      </Link>
+                    </p>
                   </>
                 )}
               </div>
